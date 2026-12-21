@@ -5313,7 +5313,7 @@ checkForUpdates = async (force = false) => {
   try {
     if (isAppX === false) {
       console.log("Checking for updates...")
-      fetch("https://api.github.com/repos/xanderfrangos/twinkle-tray/releases").then((response) => {
+      fetch("https://api.github.com/repos/uokaradeniz/twinkle-tray/releases").then((response) => {
         response.json().then((releases) => {
           let foundVersion = false
           for (let release of releases) {
