@@ -53,7 +53,7 @@ jobs:
           if (!(Test-Path $asar)) {
             throw "app.asar not found: $asar"
           }
-          node -e "const fs=require('fs'); const b=fs.readFileSync(process.argv[1]); for (const f of ['src/electron.js','src/hotkey-utils.js']) { if (!b.includes(Buffer.from(f))) throw new Error('Missing from app.asar: ' + f) } console.log('Verified packaged files')" $asar
+          node -e "const asar=require('@electron/asar'); const files=asar.listPackage(process.argv[1]).map(f=>f.replace(/\\/g,'/')); for (const f of ['src/electron.js','src/hotkey-utils.js']) { if (!files.some(p=>p==='/'+f || p===f)) throw new Error('Missing from app.asar: ' + f) } console.log('Verified packaged files')" $asar
 
       - name: Publish GitHub Release
         shell: pwsh
