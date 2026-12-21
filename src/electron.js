@@ -5313,40 +5313,48 @@ checkForUpdates = async (force = false) => {
   try {
     if (isAppX === false) {
       console.log("Checking for updates...")
-      fetch("https://api.github.com/repos/uokaradeniz/twinkle-tray/releases").then((response) => {
-        response.json().then((releases) => {
-          let foundVersion = false
-          for (let release of releases) {
-            if (!(settings.branch === "master" && release.prerelease === true)) {
+      const response = await fetch("https://api.github.com/repos/uokaradeniz/twinkle-tray/releases")
+      if (!response.ok) {
+        throw new Error(`Update check failed with HTTP ${response.status}`)
+      }
+      const releases = await response.json()
+      if (!Array.isArray(releases)) {
+        throw new Error("Update check returned an invalid response")
+      }
+      let foundVersion = false
+      for (let release of releases) {
+        if (release?.draft) continue
+        if (!(settings.branch === "master" && release.prerelease === true)) {
 
-              // Skip versions older than current
-              const versionParsed =  Utils.getVersionValue(release.tag_name)
-              const appVersionValue = Utils.getVersionValue(`v${app.getVersion()}`)
-              if(versionParsed < appVersionValue) continue;
+          // Skip versions older than current
+          const versionParsed = Utils.getVersionValue(release.tag_name)
+          const appVersionValue = Utils.getVersionValue(`v${app.getVersion()}`)
+          if(versionParsed < appVersionValue) continue;
 
-              foundVersion = true
-              latestVersion = {
-                releaseURL: (release.html_url),
-                version: release.tag_name,
-                downloadURL: release.assets[0]["browser_download_url"],
-                filesize: release.assets[0]["size"],
-                changelog: release.body,
-                show: false,
-                error: false
-              }
-              console.log("Found version: " + latestVersion.version)
-              break
-            }
+          const assets = release.assets || []
+          const asset = assets.find(item => item?.name?.toLowerCase().endsWith(".exe")) || assets[0]
+          if (!asset?.browser_download_url) continue
+
+          foundVersion = true
+          latestVersion = {
+            releaseURL: (release.html_url),
+            version: release.tag_name,
+            downloadURL: asset["browser_download_url"],
+            filesize: asset["size"],
+            changelog: release.body,
+            show: false,
+            error: false
           }
+          console.log("Found version: " + latestVersion.version)
+          break
+        }
+      }
 
-          if (foundVersion && "v" + appVersion != latestVersion.version && (settings.dismissedUpdate != latestVersion.version || force)) {
-            if (!force) latestVersion.show = true
-            console.log("Sending new version to windows.")
-            sendToAllWindows('latest-version', latestVersion)
-          }
-
-        })
-      });
+      if (foundVersion && "v" + appVersion != latestVersion.version && (settings.dismissedUpdate != latestVersion.version || force)) {
+        if (!force) latestVersion.show = true
+        console.log("Sending new version to windows.")
+        sendToAllWindows('latest-version', latestVersion)
+      }
     }
   } catch (e) {
     console.log(e)
