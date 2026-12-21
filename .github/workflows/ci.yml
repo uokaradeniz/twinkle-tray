@@ -42,7 +42,16 @@ jobs:
         run: npm exec electron-builder -- --x64 --config.extraMetadata.versionBuild="${{ steps.info.outputs.version }}+${{ github.sha }}" --config.win.artifactName="Twinkle.Tray.v${{ steps.info.outputs.version }}.exe" --publish="never"
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          
+
+      - name: Verify packaged files
+        shell: pwsh
+        run: |
+          $asar = "dist\win-unpacked\resources\app.asar"
+          if (!(Test-Path $asar)) {
+            throw "app.asar not found: $asar"
+          }
+          node -e "const fs=require('fs'); const b=fs.readFileSync(process.argv[1]); for (const f of ['src/electron.js','src/hotkey-utils.js']) { if (!b.includes(Buffer.from(f))) throw new Error('Missing from app.asar: ' + f) } console.log('Verified packaged files')" $asar
+
       - uses: actions/upload-artifact@v7
         name: Upload Win32 installer
         with:
